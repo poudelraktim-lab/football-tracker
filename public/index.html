@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Football Tracker - Flashscore & Sports Mole</title>
+  <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col md:flex-row">
+  <aside class="w-full md:w-72 bg-slate-900 text-white p-5 flex flex-col gap-4 shrink-0">
+    <div>
+      <p class="text-xs font-bold text-emerald-400">LIVE SCRAPER</p>
+      <h1 class="text-xl font-extrabold">FOOTBALL TRACKER</h1>
+    </div>
+    <button id="btn" onclick="runNow()" class="bg-rose-600 hover:bg-rose-700 py-2.5 rounded-lg font-bold text-sm">RUN NOW</button>
+    <label class="text-xs text-slate-400">Competition</label>
+    <select id="league" class="bg-slate-800 border border-slate-700 rounded p-2 text-xs">
+      <option value="premier-league">Premier League</option>
+      <option value="la-liga">La Liga</option>
+      <option value="bundesliga">Bundesliga</option>
+      <option value="serie-a">Serie A</option>
+      <option value="ligue-1">Ligue 1</option>
+      <option value="champions-league">UEFA Champions League</option>
+      <option value="europa-league">UEFA Europa League</option>
+    </select>
+    <p id="status" class="text-xs text-amber-300"></p>
+  </aside>
+
+  <main class="flex-1 p-6 space-y-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white p-4 rounded-xl border shadow-sm">
+        <p class="text-xs text-slate-500 font-bold">LAST UPDATED</p>
+        <p id="time" class="font-bold mt-1">Click RUN NOW</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl border shadow-sm">
+        <p class="text-xs text-slate-500 font-bold">SOURCES</p>
+        <p id="sources" class="font-bold mt-1 text-emerald-700">Flashscore & Sports Mole Ready</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+        <div class="bg-slate-100 px-4 py-3 font-bold text-sm border-b">Flashscore Live & Today's Matches</div>
+        <div id="fsList" class="divide-y text-sm p-4 text-slate-500">Click RUN NOW to load Flashscore matches.</div>
+      </div>
+
+      <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+        <div class="bg-slate-100 px-4 py-3 font-bold text-sm border-b">Sports Mole Team News & Injuries</div>
+        <div id="smList" class="divide-y text-sm p-4 text-slate-500">Click RUN NOW to load Sports Mole updates.</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    async function fetchProxy(url) {
+      const res = await fetch("https://allorigins.win" + encodeURIComponent(url));
+      const json = await res.json();
+      return json.contents || "";
+    }
+
+    async function runNow() {
+      const btn = document.getElementById("btn");
+      const status = document.getElementById("status");
+      const league = document.getElementById("league").value;
+      btn.disabled = true;
+      btn.textContent = "FETCHING...";
+      status.textContent = "Fetching Flashscore & Sports Mole...";
+
+      try {
+        const fsHtml = await fetchProxy("https://flashscore.mobi");
+        const lines = fsHtml.replace(/<[^>]+>/g, "\n").split("\n").map(s => s.trim()).filter(Boolean);
+        const matches = [];
+        for (let i = 0; i < lines.length; i++) {
+          if (/^\d{2}:\d{2}$/.test(lines[i]) && (lines[i + 1] || "").includes(" - ")) {
+            const score = /^\d+-\d+$/.test(lines[i + 2] || "") ? lines[i + 2] : "Scheduled";
+            matches.push(`<div class="py-2.5 flex justify-between"><span><strong class="text-xs text-slate-400 mr-2">${lines[i]}</strong>${lines[i + 1]}</span><strong class="text-emerald-700">${score}</strong></div>`);
+          }
+        }
+        document.getElementById("fsList").innerHTML = matches.slice(0, 25).join("") || "No live matches found right now.";
+
+        const smHtml = await fetchProxy("https://sportsmole.co.uk" + league + "/");
+        const doc = new DOMParser().parseFromString(smHtml, "text/html");
+        const headlines = Array.from(doc.querySelectorAll("h2, h3"))
+          .map(el => el.textContent.trim())
+          .filter(t => t.length > 20 && t.length < 130)
+          .slice(0, 15);
+        document.getElementById("smList").innerHTML = headlines.map(h => `<div class="py-2.5">${h}</div>`).join("") || "No headlines found.";
+
+        document.getElementById("time").textContent = new Date().toLocaleTimeString();
+        document.getElementById("sources").textContent = "2 / 2 Sources OK";
+        status.textContent = "Done!";
+      } catch (e) {
+        status.textContent = "Error: " + e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "RUN NOW";
+      }
+    }
+  </script>
+</body>
+</html>
