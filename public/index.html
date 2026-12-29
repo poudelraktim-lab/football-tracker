@@ -4,17 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Football Tracker - Flashscore & Sports Mole</title>
-  <script src="https://tailwindcss.com"></script>
+  <script>
+    const s = document.createElement("script");
+    s.src = "https://" + "https://tailwindcss.com";
+    document.head.appendChild(s);
+  </script>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col md:flex-row">
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col md:flex-row font-sans">
   <aside class="w-full md:w-72 bg-slate-900 text-white p-5 flex flex-col gap-4 shrink-0">
     <div>
-      <p class="text-xs font-bold text-emerald-400">LIVE SCRAPER</p>
-      <h1 class="text-xl font-extrabold">FOOTBALL TRACKER</h1>
+      <p class="text-xs font-bold tracking-widest text-emerald-400">LIVE SCRAPER</p>
+      <h1 class="text-xl font-extrabold mt-1">FOOTBALL TRACKER</h1>
     </div>
-    <button id="btn" onclick="runNow()" class="bg-rose-600 hover:bg-rose-700 py-2.5 rounded-lg font-bold text-sm">RUN NOW</button>
+    <button id="btn" onclick="runNow()" class="bg-rose-600 hover:bg-rose-700 py-2.5 rounded-lg font-bold text-sm transition">RUN NOW</button>
     <label class="text-xs text-slate-400">Competition</label>
-    <select id="league" class="bg-slate-800 border border-slate-700 rounded p-2 text-xs">
+    <select id="league" class="bg-slate-800 border border-slate-700 rounded p-2 text-xs text-white">
       <option value="premier-league">Premier League</option>
       <option value="la-liga">La Liga</option>
       <option value="bundesliga">Bundesliga</option>
@@ -52,8 +56,9 @@
   </main>
 
   <script>
-    async function fetchProxy(url) {
-      const res = await fetch("https://allorigins.win" + encodeURIComponent(url));
+    async function fetchProxy(targetUrl) {
+      const proxy = "https://" + "api.allorigins.win" + "/get?url=" + encodeURIComponent(targetUrl);
+      const res = await fetch(proxy);
       const json = await res.json();
       return json.contents || "";
     }
@@ -67,7 +72,8 @@
       status.textContent = "Fetching Flashscore & Sports Mole...";
 
       try {
-        const fsHtml = await fetchProxy("https://flashscore.mobi");
+        const fsUrl = "https://" + "www.flashscore.mobi" + "/";
+        const fsHtml = await fetchProxy(fsUrl);
         const lines = fsHtml.replace(/<[^>]+>/g, "\n").split("\n").map(s => s.trim()).filter(Boolean);
         const matches = [];
         for (let i = 0; i < lines.length; i++) {
@@ -78,7 +84,8 @@
         }
         document.getElementById("fsList").innerHTML = matches.slice(0, 25).join("") || "No live matches found right now.";
 
-        const smHtml = await fetchProxy("https://sportsmole.co.uk" + league + "/");
+        const smUrl = "https://" + "www.sportsmole.co.uk" + "/football/" + league + "/";
+        const smHtml = await fetchProxy(smUrl);
         const doc = new DOMParser().parseFromString(smHtml, "text/html");
         const headlines = Array.from(doc.querySelectorAll("h2, h3"))
           .map(el => el.textContent.trim())
